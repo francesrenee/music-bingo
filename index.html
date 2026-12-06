@@ -77,10 +77,16 @@ function fit(cell){
  const label=cell.firstElementChild;
  if(!label||!label.classList.contains('cell-label'))return;
  const style=getComputedStyle(cell), width=cell.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight), height=cell.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
- label.style.width=Math.max(0,width)+'px'; label.style.overflowWrap='normal';
- const max=Math.min(16,Math.max(10,innerWidth*.028));
- for(let size=max;size>=7;size-=.5){label.style.fontSize=size+'px';if(label.scrollWidth<=width+.5&&label.scrollHeight<=height+.5)return;}
- label.style.fontSize='7px';label.style.overflowWrap='anywhere';
+ if(width<=0||height<=0)return;
+ label.style.width=width+'px'; label.style.overflowWrap='normal'; label.style.wordBreak='normal'; label.style.hyphens='none';
+ const max=parseFloat(style.fontSize)||16;
+ const fits=()=>{
+   const range=document.createRange(); range.selectNodeContents(label);
+   const bounds=label.getBoundingClientRect();
+   return label.getBoundingClientRect().height<=height && Array.from(range.getClientRects()).every(r=>r.left>=bounds.left-.1&&r.right<=bounds.right+.1);
+ };
+ for(let size=max;size>=1;size-=.25){label.style.fontSize=size+'px';if(fits())return;}
+ label.style.fontSize='1px';
 }
 function queue(cell){pending.add(cell);if(!frame)frame=requestAnimationFrame(()=>{frame=0;for(const c of pending)if(c.isConnected)fit(c);pending.clear();});}
 const observer=typeof ResizeObserver==='function'?new ResizeObserver(entries=>entries.forEach(e=>queue(e.target))):null;
